@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><title>Tests — storage.js (v1.2)</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem}
+    .resume{padding:1rem;border-radius:8px;margin-bottom:1.5rem;font-weight:600}
+    .resume.ok{background:#e6f7ea;color:#0a6b24;border:1px solid #a8e0b8}
+    .resume.ko{background:#fde8e8;color:#8a1a1a;border:1px solid #f5b4b4}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:.5rem .75rem;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f7f7f8}.ok{color:#0a6b24}.ko{color:#b00020;font-weight:600}
+    code{background:#f1f1f3;padding:.1rem .35rem;border-radius:4px;font-size:.9em}
+    .note{background:#fff8e1;border:1px solid #ffe08a;padding:.75rem 1rem;border-radius:8px;margin-bottom:1.5rem}
+  </style>
+</head>
+<body>
+  <h1>Tests — <code>storage.js</code> v1.2</h1>
+  <div class="note">⚠️ Utilise une clé LocalStorage séparée. Tes vrais projets ne sont pas touchés.</div>
+  <div id="resume" class="resume">Exécution…</div>
+  <table><thead><tr><th>#</th><th>Test</th><th>Résultat</th></tr></thead><tbody id="r"></tbody></table>
+
+  <script src="../js/calculs.js"></script>
+  <script src="../js/storage.js"></script>
+  <script>
+    const S = window.BatiCalc.storage;
+    const CLE_ORIG = S.STORAGE_KEY, CLE_TEST = 'baticalc.test';
+    const _g = localStorage.getItem.bind(localStorage);
+    const _s = localStorage.setItem.bind(localStorage);
+    const _r = localStorage.removeItem.bind(localStorage);
+    localStorage.getItem = k => _g(k === CLE_ORIG ? CLE_TEST : k);
+    localStorage.setItem = (k,v) => _s(k === CLE_ORIG ? CLE_TEST : k, v);
+    localStorage.removeItem = k => _r(k === CLE_ORIG ? CLE_TEST : k);
+    _r(CLE_TEST);
+
+    const resultats=[];
+    function test(n,fn){try{fn();resultats.push({n,ok:true,m:'OK'});}catch(e){resultats.push({n,ok:false,m:e.message});}}
+    function ass(c,m){if(!c)throw new Error(m||'FAIL');}
+    function thr(fn,m){try{fn();}catch(e){return;}throw new Error(m||'erreur attendue');}
+    function reset(){_r(CLE_TEST);}
+
+    function matValide(){return{id:S.genererId('m'),nom:'Béton',unite:'m3',consommation:1,pourcentagePertes:5,prixUnitaire:145};}
+    function projetValide(nom='T'){
+      return{id:S.genererId('p'),nom,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+        ouvrages:[{id:S.genererId('o'),nom:'GO',description:'',elements:[
+          {id:S.genererId('e'),nom:'Dalle',type:'volume',
+           dimensions:{longueur:{valeur:10,unite:'m'},largeur:{valeur:8,unite:'m'},hauteur:{valeur:20,unite:'cm'}},
+           materiaux:[matValide()]}
+        ]}]};
+    }
+
+    // Base v1.1 (tests conservés)
+    test('genererId unicité', () => { ass(S.genererId('p') !== S.genererId('p')); });
+    test('storeVide v1.2 avec catalogue', () => { const v = S.storeVide(); ass(v.version === '1.2'); ass(Array.isArray(v.catalogue)); });
+    test('chargerStore vide si LS vide', () => { reset(); ass(S.chargerStore().projets.length === 0); });
+    test('corrompu => vide', () => { _s(CLE_TEST, 'xxx'); ass(S.chargerStore().projets.length === 0); });
+
+    // Migration 1.0 → 1.2 (chaînée)
+    test('migration v1.0 → v1.2', () => {
+      reset();
+      const v = {version:'1.0',projets:[{id:'p1',nom:'V',createdAt:'2025-01-01T00:00:00Z',updatedAt:'2025-01-01T00:00:00Z',
+        elements:[{id:'e1',nom:'M',type:'surface',dimensions:{longueur:{valeur:5,unite:'m'},largeur:{valeur:2.5,unite:'m'}},
+          materiaux:[{id:'m1',nom:'Carrelage',uniteFacturation:'m2',pourcentagePertes:10,prixUnitaire:25}]}]}]};
+      _s(CLE_TEST, JSON.stringify(v));
+      const s = S.chargerStore();
+      ass(s.version === '1.2');
+      ass(s.projets[0].ouvrages.length === 1);
+      ass(s.projets[0].ouvrages[0].elements[0].materiaux[0].unite === 'm2', 'unite migré');
+      ass(s.projets[0].ouvrages[0].elements[0].materiaux[0].consommation === 1, 'consommation ajoutée');
+      ass(s.projets[0].ouvrages[0].elements[0].materiaux[0].uniteFacturation === undefined, 'ancien champ retiré');
+      ass(Array.isArray(s.catalogue));
+    });
+    test('migration v1.1 → v1.2 (matériau renommé)', () => {
+      reset();
+      const v = {version:'1.1',projets:[{id:'p',nom:'X',createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z',
+        ouvrages:[{id:'o',nom:'G',description:'',elements:[{id:'e',nom:'E',type:'longueur',
+          dimensions:{longueur:{valeur:5,unite:'m'}},
+          materiaux:[{id:'m',nom:'Câble',uniteFacturation:'m',pourcentagePertes:0,prixUnitaire:2}]}]}]}]};
+      _s(CLE_TEST, JSON.stringify(v));
+      const s = S.chargerStore();
+      ass(s.version === '1.2');
+      const m = s.projets[0].ouvrages[0].elements[0].materiaux[0];
+      ass(m.unite === 'm' && m.consommation === 1);
+    });
+
+    // CRUD projets (inchangé)
+    test('creerProjet refuse nom vide', () => { reset(); thr(() => S.creerProjet('')); });
+    test('creerProjet ouvrages=[]', () => { reset(); const p = S.creerProjet('X'); ass(p.ouvrages.length === 0); });
+    test('supprimerProjet exige force', () => { reset(); const p = S.creerProjet('X'); thr(() => S.supprimerProjet(p.id)); S.supprimerProjet(p.id, {force:true}); ass(S.listerProjets().length === 0); });
+
+    // Validation matériau (schéma v1.2)
+    test('validerMateriau accepte matériau valide', () => { S.validerMateriau(matValide(), 0, 'test'); });
+    test('validerMateriau refuse unite invalide', () => { const m = matValide(); m.unite = 'km'; thr(() => S.validerMateriau(m, 0, 'test')); });
+    test('validerMateriau refuse consommation négative', () => { const m = matValide(); m.consommation = -1; thr(() => S.validerMateriau(m, 0, 'test')); });
+    test('validerMateriau refuse prix négatif', () => { const m = matValide(); m.prixUnitaire = -5; thr(() => S.validerMateriau(m, 0, 'test')); });
+    test('validerMateriau refuse pertes négatives', () => { const m = matValide(); m.pourcentagePertes = -1; thr(() => S.validerMateriau(m, 0, 'test')); });
+
+    // CRUD MATÉRIAUX
+    test('creerMateriau ajoute avec ID', () => {
+      reset(); const p = S.creerProjet('P'); const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'E', type:'surface', dimensions:{longueur:{valeur:10,unite:'m'}, largeur:{valeur:10,unite:'m'}}});
+      const m = S.creerMateriau(p.id, o.id, el.id, {nom:'Carrelage', unite:'m2', consommation:1.05, pourcentagePertes:10, prixUnitaire:25});
+      ass(m.id.startsWith('m_'));
+      ass(S.obtenirElement(p.id, o.id, el.id).materiaux.length === 1);
+    });
+    test('creerMateriau refuse données invalides (rien écrit)', () => {
+      reset(); const p = S.creerProjet('P'); const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'E', type:'longueur', dimensions:{longueur:{valeur:5,unite:'m'}}});
+      thr(() => S.creerMateriau(p.id, o.id, el.id, {nom:'X', unite:'km', consommation:1, pourcentagePertes:0, prixUnitaire:10}));
+      ass(S.obtenirElement(p.id, o.id, el.id).materiaux.length === 0);
+    });
+    test('plusieurs matériaux par élément', () => {
+      reset(); const p = S.creerProjet('P'); const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'E', type:'surface', dimensions:{longueur:{valeur:5,unite:'m'}, largeur:{valeur:2.8,unite:'m'}}});
+      S.creerMateriau(p.id, o.id, el.id, {nom:'BA13', unite:'m2', consommation:1.05, pourcentagePertes:5, prixUnitaire:8});
+      S.creerMateriau(p.id, o.id, el.id, {nom:'Rail', unite:'ml', consommation:0.5, pourcentagePertes:5, prixUnitaire:3});
+      S.creerMateriau(p.id, o.id, el.id, {nom:'Vis', unite:'u', consommation:12, pourcentagePertes:10, prixUnitaire:0.05});
+      ass(S.obtenirElement(p.id, o.id, el.id).materiaux.length === 3);
+    });
+    test('mettreAJourMateriau', () => {
+      reset(); const p = S.creerProjet('P'); const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'E', type:'longueur', dimensions:{longueur:{valeur:10,unite:'m'}}});
+      const m = S.creerMateriau(p.id, o.id, el.id, {nom:'Câble', unite:'m', consommation:1, pourcentagePertes:5, prixUnitaire:2});
+      m.prixUnitaire = 3;
+      S.mettreAJourMateriau(p.id, o.id, el.id, m);
+      ass(S.obtenirMateriau(p.id, o.id, el.id, m.id).prixUnitaire === 3);
+    });
+    test('supprimerMateriau exige force', () => {
+      reset(); const p = S.creerProjet('P'); const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'E', type:'longueur', dimensions:{longueur:{valeur:5,unite:'m'}}});
+      const m = S.creerMateriau(p.id, o.id, el.id, {nom:'Câble', unite:'m', consommation:1, pourcentagePertes:0, prixUnitaire:2});
+      thr(() => S.supprimerMateriau(p.id, o.id, el.id, m.id));
+      S.supprimerMateriau(p.id, o.id, el.id, m.id, {force:true});
+      ass(S.obtenirElement(p.id, o.id, el.id).materiaux.length === 0);
+    });
+
+    // CATALOGUE
+    test('creerCatalogueItem valide', () => {
+      reset();
+      const it = S.creerCatalogueItem({nom:'BA13', unite:'m2', prixUnitaire:8, consommationDefaut:1.05, pourcentagePertesDefaut:5, categorie:'Cloisons'});
+      ass(it.id.startsWith('c_'));
+      ass(S.listerCatalogue().length === 1);
+    });
+    test('creerCatalogueItem refuse unité invalide', () => {
+      reset(); thr(() => S.creerCatalogueItem({nom:'X', unite:'km', prixUnitaire:10}));
+    });
+    test('creerCatalogueItem refuse prix négatif', () => {
+      reset(); thr(() => S.creerCatalogueItem({nom:'X', unite:'u', prixUnitaire:-1}));
+    });
+    test('mettreAJourCatalogueItem', () => {
+      reset();
+      const it = S.creerCatalogueItem({nom:'A', unite:'u', prixUnitaire:1});
+      it.prixUnitaire = 2;
+      S.mettreAJourCatalogueItem(it);
+      ass(S.obtenirCatalogueItem(it.id).prixUnitaire === 2);
+    });
+    test('supprimerCatalogueItem exige force', () => {
+      reset();
+      const it = S.creerCatalogueItem({nom:'A', unite:'u', prixUnitaire:1});
+      thr(() => S.supprimerCatalogueItem(it.id));
+      S.supprimerCatalogueItem(it.id, {force:true});
+      ass(S.listerCatalogue().length === 0);
+    });
+    test('catalogue : modifier un item ne touche PAS les matériaux existants', () => {
+      reset();
+      const it = S.creerCatalogueItem({nom:'BA13', unite:'m2', prixUnitaire:8});
+      const p = S.creerProjet('P'); const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'Mur', type:'surface', dimensions:{longueur:{valeur:5,unite:'m'}, largeur:{valeur:2.8,unite:'m'}}});
+      S.creerMateriau(p.id, o.id, el.id, {nom:it.nom, unite:it.unite, consommation:1, pourcentagePertes:5, prixUnitaire:it.prixUnitaire, catalogueId:it.id});
+      // On change le prix catalogue
+      it.prixUnitaire = 99;
+      S.mettreAJourCatalogueItem(it);
+      // Le matériau du projet garde son prix d'origine
+      const mat = S.obtenirElement(p.id, o.id, el.id).materiaux[0];
+      ass(mat.prixUnitaire === 8, 'prix matériau inchangé');
+    });
+
+    // EXPORT / IMPORT
+    test('exporterJSON inclut le catalogue', () => {
+      reset(); S.creerProjet('A');
+      S.creerCatalogueItem({nom:'X', unite:'u', prixUnitaire:1});
+      const obj = JSON.parse(S.exporterJSON());
+      ass(obj.version === '1.2' && obj.catalogue.length === 1);
+    });
+    test('importerJSON accepte v1.0 (migration vers v1.2)', () => {
+      reset();
+      const v = {version:'1.0',projets:[{id:'p',nom:'L',createdAt:'2025-01-01T00:00:00Z',updatedAt:'2025-01-01T00:00:00Z',elements:[]}]};
+      S.importerJSON(JSON.stringify(v), {mode:'ajouter'});
+      ass(S.listerProjets().find(p => p.nom === 'L'));
+    });
+    test('importerJSON accepte v1.1 (migration vers v1.2)', () => {
+      reset();
+      const v = {version:'1.1',projets:[{id:'p',nom:'L2',createdAt:'2026-01-01T00:00:00Z',updatedAt:'2026-01-01T00:00:00Z',
+        ouvrages:[{id:'o',nom:'G',description:'',elements:[{id:'e',nom:'M',type:'longueur',
+          dimensions:{longueur:{valeur:5,unite:'m'}},
+          materiaux:[{id:'m',nom:'Câble',uniteFacturation:'m',pourcentagePertes:0,prixUnitaire:2}]}]}]}]};
+      S.importerJSON(JSON.stringify(v), {mode:'ajouter'});
+      const p = S.listerProjets().find(p => p.nom === 'L2');
+      ass(p && p.ouvrages[0].elements[0].materiaux[0].unite === 'm');
+    });
+    test('importerJSON refuse corrompu (rien d\'importé)', () => {
+      reset();
+      const p = projetValide();
+      p.ouvrages[0].elements[0].materiaux[0].unite = 'km';
+      thr(() => S.importerJSON(JSON.stringify({version:'1.2', projets:[p]})));
+      ass(S.listerProjets().length === 0);
+    });
+    test('cycle export/import avec matériaux et catalogue', () => {
+      reset();
+      const p = S.creerProjet('P');
+      const o = S.creerOuvrage(p.id, {nom:'X'});
+      const el = S.creerElement(p.id, o.id, {nom:'E', type:'surface', dimensions:{longueur:{valeur:5,unite:'m'}, largeur:{valeur:2,unite:'m'}}});
+      S.creerMateriau(p.id, o.id, el.id, {nom:'X', unite:'m2', consommation:1.05, pourcentagePertes:5, prixUnitaire:10});
+      S.creerCatalogueItem({nom:'C1', unite:'u', prixUnitaire:5});
+      const t = S.exporterJSON();
+      S.effacerStore({force:true});
+      S.importerJSON(t, {mode:'ecraser', force:true});
+      ass(S.listerProjets().length === 1);
+      ass(S.listerProjets()[0].ouvrages[0].elements[0].materiaux.length === 1);
+      ass(S.listerCatalogue().length === 1);
+    });
+
+    // Affichage
+    const tbody = document.getElementById('r'); const resume = document.getElementById('resume');
+    let ok = 0;
+    resultats.forEach((r,i) => {
+      if (r.ok) ok++;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i+1}</td><td>${r.n}</td><td class="${r.ok?'ok':'ko'}">${r.ok?'✓ OK':'✗ '+r.m}</td>`;
+      tbody.appendChild(tr);
+    });
+    const t = resultats.length;
+    resume.className = 'resume ' + (ok===t?'ok':'ko');
+    resume.textContent = ok===t ? `✓ ${ok} / ${t} tests réussis.` : `✗ ${t-ok} échec(s) sur ${t}.`;
+    _r(CLE_TEST);
+  </script>
+</body></html>

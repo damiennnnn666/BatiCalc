@@ -1,0 +1,677 @@
+/* =========================================================================
+   BatiCalc — components.css
+   ========================================================================
+   Composants réutilisables :
+     1. Boutons
+     2. Champs de formulaire
+     3. Tableaux
+     4. Bouton thème
+     5. État vide
+     6. Badges et chips (pour v1.1 éléments)
+   ========================================================================= */
+
+/* =========================================================================
+   1. BOUTONS
+   ========================================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+  height: 38px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast),
+              color var(--t-fast), box-shadow var(--t-fast),
+              transform var(--t-fast);
+  white-space: nowrap;
+  user-select: none;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Primaire : orange chantier, utilisé pour les actions principales. */
+.btn--primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.btn--primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+/* Marque : bleu ardoise, actions importantes mais non destructrices. */
+.btn--brand {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+.btn--brand:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
+
+/* Secondaire : fond surface, bord discret. */
+.btn--secondary {
+  background: var(--bg-surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.btn--secondary:hover { background: var(--bg-surface-alt); }
+
+/* Ghost : transparent, parfait pour "Importer", "Annuler", etc. */
+.btn--ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn--ghost:hover {
+  background: var(--bg-surface-alt);
+  border-color: var(--border-strong);
+}
+
+/* Danger : rouge sobre, pour supprimer uniquement. */
+.btn--danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--border);
+}
+.btn--danger:hover {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+/* Tailles */
+.btn--sm { height: 30px; padding: 0 var(--sp-3); font-size: 0.82rem; }
+.btn--lg { height: 44px; padding: 0 var(--sp-5); font-size: 0.95rem; }
+
+/* Bouton icône seul (ex. menu kebab sur une ligne de tableau) */
+.btn--icon {
+  width: 32px; height: 32px; padding: 0;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+.btn--icon:hover { background: var(--bg-surface-alt); color: var(--text); }
+
+/* =========================================================================
+   2. CHAMPS DE FORMULAIRE
+   ========================================================================= */
+
+.input, .select, .textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--text);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--sp-3);
+  height: 38px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.textarea { height: auto; padding: var(--sp-2) var(--sp-3); min-height: 80px; resize: vertical; }
+
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(230, 138, 69, 0.18);
+}
+
+.input::placeholder, .textarea::placeholder { color: var(--text-subtle); }
+
+.input--search {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238a97a3' stroke-width='1.5'><circle cx='9' cy='9' r='5.5'/><line x1='13' y1='13' x2='17' y2='17' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: 10px center;
+  background-size: 16px;
+  padding-left: 34px;
+  min-width: 240px;
+}
+
+/* Label de formulaire */
+.field-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* Indicateur d'erreur (utilisé par les validations ui.js) */
+.input.is-invalid { border-color: var(--danger); }
+.field-error {
+  display: block;
+  color: var(--danger);
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+/* =========================================================================
+   3. TABLEAUX
+   -------------------------------------------------------------------------
+   Priorité absolue : lisibilité pour les métrés.
+   - Hauteur de ligne généreuse (44 px)
+   - Colonnes numériques alignées à droite, chiffres tabulaires
+   - Ligne au survol en teinte très douce (pas de zébrage, plus pro)
+   ========================================================================= */
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.table thead th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-surface-alt);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  height: 44px;
+}
+
+.table tbody tr:last-child td { border-bottom: none; }
+
+.table tbody tr:hover { background: var(--bg-surface-alt); }
+
+.table th.num, .table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th.actions, .table td.actions {
+  text-align: right;
+  width: 40px;
+}
+
+/* Cellule "nom de projet" plus mise en valeur */
+.table .cell-primary {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* =========================================================================
+   4. BOUTON THÈME
+   ========================================================================= */
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  background: transparent;
+  color: var(--text-on-sidebar-mt);
+  border: 1px solid var(--border-sidebar);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-2) var(--sp-3);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-on-sidebar);
+}
+.theme-toggle__icon { flex: 0 0 auto; }
+
+/* Affiche la lune en clair, le soleil en sombre */
+.theme-toggle__icon--sun { display: none; }
+.theme-toggle__icon--moon { display: inline-block; }
+[data-theme="dark"] .theme-toggle__icon--sun { display: inline-block; }
+[data-theme="dark"] .theme-toggle__icon--moon { display: none; }
+
+/* =========================================================================
+   5. ÉTAT VIDE
+   ========================================================================= */
+
+.empty-row td { padding: 0 !important; height: auto !important; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-10) var(--sp-5);
+  color: var(--text-muted);
+  text-align: center;
+}
+.empty-state svg { color: var(--text-subtle); }
+.empty-state__title {
+  font-weight: 500;
+  color: var(--text);
+  font-size: 1rem;
+}
+.empty-state__hint {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  max-width: 360px;
+}
+
+/* =========================================================================
+   6. BADGES ET CHIPS (pour v1.1 — éléments typés, états)
+   ========================================================================= */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 var(--sp-2);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.chip--surface   { color: #1f6b8a; }
+.chip--volume    { color: #2f6b3d; }
+.chip--longueur  { color: #7a5d18; }
+.chip--perimetre { color: #8a3a1f; }
+
+/* =========================================================================
+   7. MODALES <dialog>
+   -------------------------------------------------------------------------
+   On utilise l'élément natif <dialog> avec .showModal() : accessibilité,
+   piège à focus, fermeture ESC — tout est géré par le navigateur.
+   On habille juste la boîte et le backdrop.
+   ========================================================================= */
+
+.dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+}
+
+.dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+[data-theme="dark"] .dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog__box {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  width: min(520px, calc(100vw - 32px));
+  overflow: hidden;
+  animation: dialog-in 160ms ease-out;
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dialog__header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border);
+}
+.dialog__title {
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.dialog__close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  width: 30px; height: 30px;
+  border-radius: var(--radius-sm);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.dialog__close:hover { background: var(--bg-surface-alt); color: var(--text); }
+
+.dialog__body {
+  padding: var(--sp-5) var(--sp-6);
+}
+.dialog__body > p { color: var(--text); }
+.dialog__body > p.text-muted { color: var(--text-muted); }
+
+.dialog__footer {
+  display: flex; justify-content: flex-end; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-6);
+  background: var(--bg-surface-alt);
+  border-top: 1px solid var(--border);
+}
+
+/* Bouton danger plein (pour "Supprimer définitivement") */
+.btn--danger-filled {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+.btn--danger-filled:hover { filter: brightness(1.1); }
+
+/* Bloc d'aperçu dans la modale d'import */
+.apercu {
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+.apercu__liste {
+  margin: var(--sp-2) 0 0;
+  padding-left: var(--sp-5);
+  color: var(--text-muted);
+}
+
+/* =========================================================================
+   8. TOASTS (notifications éphémères)
+   ========================================================================= */
+
+.toasts {
+  position: fixed;
+  bottom: var(--sp-5);
+  right: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  z-index: 100;
+  pointer-events: none;
+}
+
+.toast {
+  min-width: 260px;
+  max-width: 420px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--info);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+  opacity: 0;
+  transform: translateX(16px);
+  transition: opacity var(--t), transform var(--t);
+  pointer-events: auto;
+}
+.toast.is-visible { opacity: 1; transform: translateX(0); }
+
+.toast--success { border-left-color: var(--success); }
+.toast--error   { border-left-color: var(--danger); }
+.toast--info    { border-left-color: var(--info); }
+
+/* =========================================================================
+   9. GROUPE D'ACTIONS DANS UNE LIGNE DE TABLEAU
+   ========================================================================= */
+
+.action-group {
+  display: inline-flex;
+  gap: 2px;
+  justify-content: flex-end;
+}
+.btn--icon-danger:hover {
+  background: rgba(192, 57, 43, 0.1);
+  color: var(--danger);
+}
+
+/* Petit utilitaire */
+.text-muted   { color: var(--text-muted); }
+.text-subtle  { color: var(--text-subtle); font-size: 0.85em; }
+
+/* =========================================================================
+   10. DÉTAIL PROJET : lien retour, lignes cliquables, ouvrages
+   ========================================================================= */
+
+/* Lien "Retour à la liste" */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-2);
+  transition: color var(--t-fast);
+}
+.back-link:hover { color: var(--text); }
+
+/* Lignes de tableau cliquables (liste projets) */
+.row-clickable { cursor: pointer; }
+.row-clickable:hover { background: var(--bg-surface-alt); }
+.row-clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ========== Cartes OUVRAGES ========== */
+.ouvrage {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--sp-4);
+  overflow: hidden;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+.ouvrage:hover { border-color: var(--border-strong); }
+
+.ouvrage__header {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.ouvrage__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  min-width: 0;
+}
+.ouvrage__chevron {
+  color: var(--text-muted);
+  flex: 0 0 auto;
+  transition: transform var(--t-fast);
+}
+.ouvrage__chevron.is-open { transform: rotate(0deg); }
+.ouvrage__chevron:not(.is-open) { transform: rotate(-90deg); }
+
+.ouvrage__nom {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text);
+}
+.ouvrage__compteur {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ouvrage__stats {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.ouvrage__actions {
+  display: flex;
+  gap: 2px;
+}
+
+.ouvrage__body {
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface-alt);
+}
+.ouvrage__description {
+  padding: var(--sp-3) var(--sp-5) 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+.ouvrage__actions-bas {
+  padding: var(--sp-3) var(--sp-5);
+  display: flex;
+  justify-content: flex-start;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+/* Table compacte dans un ouvrage */
+.table--compact { background: var(--bg-surface); }
+.table--compact thead th { background: var(--bg-surface-alt); }
+.table--compact tbody td { height: 40px; }
+
+/* Empty state en version inline (dans un ouvrage vide) */
+.empty-state--inline {
+  padding: var(--sp-5) var(--sp-5) !important;
+  color: var(--text-subtle);
+  background: var(--bg-surface);
+}
+
+/* =========================================================================
+   11. CHAMPS DE DIMENSIONS (modale élément)
+   ========================================================================= */
+
+.dim-group {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-4);
+}
+
+.dim-field { display: flex; flex-direction: column; }
+
+.dim-input-group {
+  display: flex;
+  gap: 0;
+}
+.dim-input-group .input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dim-input-group .select {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 0;
+  width: auto;
+  flex: 0 0 72px;
+  padding: 0 var(--sp-2);
+}
+.dim-input-group .select:focus,
+.dim-input-group .input:focus { position: relative; z-index: 1; }
+
+.dim-unit-fixed {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--sp-3);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.apercu-calcul {
+  grid-column: 1 / -1;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-surface-alt);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+}
+.apercu-calcul__label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-right: 6px;
+}
+
+/* Form grid à 2 colonnes (pour nom + type dans la modale élément) */
+.form-grid { display: grid; gap: var(--sp-4); }
+.form-grid--2 { grid-template-columns: 2fr 1fr; }
+@media (max-width: 540px) { .form-grid--2 { grid-template-columns: 1fr; } }
+
+/* Dialog plus large pour les formulaires d'éléments */
+.dialog--large .dialog__box { width: min(640px, calc(100vw - 32px)); }
+
+/* Chip "quantite" (type manquant précédemment) */
+.chip--quantite { color: #4a4a90; }
+.chip--montant  { color: var(--accent); font-weight: 600; }
+.chip--small    { height: 18px; font-size: 0.65rem; padding: 0 6px; }
+
+/* =========================================================================
+   12. MATÉRIAUX (v1.2)
+   ========================================================================= */
+
+/* Sous-titre dans l'en-tête de dialog (éléments info sous le H2) */
+.dialog__subtitle {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* Dialog XL pour le panneau des matériaux d'un élément */
+.dialog--xl .dialog__box { width: min(1024px, calc(100vw - 32px)); }
+
+/* Corps sans padding (le tableau porte le sien) */
+.dialog__body--no-pad { padding: 0; }
+.dialog__body--no-pad .table-wrapper { padding: var(--sp-2) 0; }
+
+/* Table des matériaux : compacte, chiffres bien alignés */
+.table--materiaux thead th { font-size: 0.68rem; }
+.table--materiaux tfoot td {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 2px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  font-size: 0.95rem;
+}
+
+/* Grille d'aperçu de calcul pour matériau (3 colonnes) */
+.apercu-calcul__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+/* Form grid à 3 colonnes */
+.form-grid--3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 700px) { .form-grid--3 { grid-template-columns: 1fr; } }

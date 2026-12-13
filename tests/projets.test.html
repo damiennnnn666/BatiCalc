@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><title>Tests — projets.js (v1.2)</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem}
+    .resume{padding:1rem;border-radius:8px;margin-bottom:1.5rem;font-weight:600}
+    .resume.ok{background:#e6f7ea;color:#0a6b24;border:1px solid #a8e0b8}
+    .resume.ko{background:#fde8e8;color:#8a1a1a;border:1px solid #f5b4b4}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:.5rem .75rem;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f7f7f8}.ok{color:#0a6b24}.ko{color:#b00020;font-weight:600}
+    code{background:#f1f1f3;padding:.1rem .35rem;border-radius:4px;font-size:.9em}
+  </style>
+</head>
+<body>
+  <h1>Tests — <code>projets.js</code> v1.2</h1>
+  <div id="resume" class="resume">Exécution…</div>
+  <table><thead><tr><th>#</th><th>Test</th><th>Résultat</th></tr></thead><tbody id="r"></tbody></table>
+
+  <script src="../js/calculs.js"></script>
+  <script src="../js/projets.js"></script>
+  <script>
+    const P = window.BatiCalc.projets;
+    const resultats=[];
+    function test(n,fn){try{fn();resultats.push({n,ok:true,m:'OK'});}catch(e){resultats.push({n,ok:false,m:e.message});}}
+    function ass(c,m){if(!c)throw new Error(m||'FAIL');}
+    function proche(a,b,t=1e-9){return Math.abs(a-b)<=t;}
+    function el(type,dims,mats=[]){return{id:'e',nom:'T',type,dimensions:dims,materiaux:mats};}
+    function mat(nom,unite,conso,pertes,prix){return{id:'m',nom,unite,consommation:conso,pourcentagePertes:pertes,prixUnitaire:prix};}
+    function ouv(es){return{id:'o',nom:'X',description:'',elements:es};}
+    function proj(os){return{id:'p',nom:'P',ouvrages:os};}
+
+    // quantiteElement (v1.1 conservé)
+    test('quantiteElement surface', () => { ass(P.quantiteElement(el('surface',{longueur:{valeur:5,unite:'m'},largeur:{valeur:2.5,unite:'m'}})).valeur === 12.5); });
+    test('quantiteElement volume mélange m/cm', () => { ass(P.quantiteElement(el('volume',{longueur:{valeur:10,unite:'m'},largeur:{valeur:8,unite:'m'},hauteur:{valeur:20,unite:'cm'}})).valeur === 16); });
+    test('quantiteElement quantite', () => { ass(P.quantiteElement(el('quantite',{nombre:42})).valeur === 42); });
+    test('libelleType', () => { ass(P.libelleType('quantite') === 'Quantité'); });
+    test('libelleUniteMateriau', () => { ass(P.libelleUniteMateriau('m2') === 'm²' && P.libelleUniteMateriau('m3') === 'm³'); });
+
+    // calculerMateriau (v1.2 NOUVEAU)
+    test('calculerMateriau : BA13 pour mur 15,40 m²', () => {
+      // consommation 1,05 m² de BA13 par m² de mur, pertes 5%, prix 8 €/m²
+      const r = P.calculerMateriau(15.4, {consommation:1.05, pourcentagePertes:5, prixUnitaire:8});
+      ass(proche(r.quantiteBase, 16.17), 'base');
+      ass(proche(r.quantiteCommande, 16.9785), 'commande');
+      ass(proche(r.montantHT, 135.828), 'montant');
+    });
+    test('calculerMateriau : consommation 0 => tout à 0', () => {
+      const r = P.calculerMateriau(100, {consommation:0, pourcentagePertes:10, prixUnitaire:20});
+      ass(r.quantiteBase === 0 && r.quantiteCommande === 0 && r.montantHT === 0);
+    });
+    test('calculerMateriau : pertes 0%', () => {
+      const r = P.calculerMateriau(10, {consommation:1, pourcentagePertes:0, prixUnitaire:5});
+      ass(proche(r.quantiteCommande, 10) && proche(r.montantHT, 50));
+    });
+    test('calculerMateriau : consommation invalide => 0', () => {
+      const r = P.calculerMateriau(10, {consommation:-1, pourcentagePertes:5, prixUnitaire:10});
+      ass(r.montantHT === 0);
+    });
+    test('calculerMateriau : fenêtres 12u × 4 vis/u × 0,05€', () => {
+      const r = P.calculerMateriau(12, {consommation:4, pourcentagePertes:10, prixUnitaire:0.05});
+      // base = 48 ; commande = 52,8 ; montant = 2,64
+      ass(proche(r.quantiteBase, 48));
+      ass(proche(r.quantiteCommande, 52.8));
+      ass(proche(r.montantHT, 2.64, 1e-6));
+    });
+
+    // montantElement (avec consommation)
+    test('montantElement : sans matériau = 0', () => { ass(P.montantElement(el('surface',{longueur:{valeur:1,unite:'m'},largeur:{valeur:1,unite:'m'}})) === 0); });
+    test('montantElement : BA13 sur mur 15,40 m² (cf. exemple user)', () => {
+      const e = el('surface',{longueur:{valeur:5.5,unite:'m'},largeur:{valeur:2.8,unite:'m'}},
+        [mat('BA13','m2',1.05,5,8)]);
+      // qEl = 15,4 ; base = 16,17 ; commande = 16,9785 ; total = 135,828
+      ass(proche(P.montantElement(e), 135.828));
+    });
+    test('montantElement : plusieurs matériaux cumulés', () => {
+      const e = el('surface',{longueur:{valeur:5,unite:'m'},largeur:{valeur:2,unite:'m'}},
+        [mat('A','m2',1,0,10), mat('B','m2',0.5,0,20), mat('C','u',1,0,3)]);
+      // qEl = 10 ; A: 10×10=100 ; B: 5×20=100 ; C: 10×3=30 ; total = 230
+      ass(proche(P.montantElement(e), 230));
+    });
+
+    // Agrégats (vérifient la nouvelle formule remontant bien jusqu'au projet)
+    test('calculerStatsOuvrage : montantHT et nbMateriaux', () => {
+      const o = ouv([
+        el('surface',{longueur:{valeur:10,unite:'m'},largeur:{valeur:10,unite:'m'}},[mat('X','m2',1,0,10)]), // 100 * 10 = 1000
+        el('quantite',{nombre:5},[mat('Y','u',2,0,15)]), // 10 * 15 = 150
+      ]);
+      const s = P.calculerStatsOuvrage(o);
+      ass(s.nbMateriaux === 2);
+      ass(s.montantHT === 1150);
+    });
+    test('calculerStatsProjet : agrège montants ouvrages', () => {
+      const p = proj([
+        ouv([el('surface',{longueur:{valeur:10,unite:'m'},largeur:{valeur:10,unite:'m'}},[mat('X','m2',1,0,10)])]),
+        ouv([el('surface',{longueur:{valeur:5,unite:'m'},largeur:{valeur:5,unite:'m'}},[mat('Y','m2',1,0,20)])]),
+      ]);
+      const s = P.calculerStatsProjet(p);
+      ass(s.nbMateriaux === 2 && s.montantHT === 1000 + 500);
+    });
+    test('calculerStatsGlobales : agrège multi-projets', () => {
+      const projets = [
+        proj([ouv([el('volume',{longueur:{valeur:10,unite:'m'},largeur:{valeur:8,unite:'m'},hauteur:{valeur:20,unite:'cm'}},[mat('Béton','m3',1,0,145)])])]),
+        proj([ouv([el('surface',{longueur:{valeur:5,unite:'m'},largeur:{valeur:5,unite:'m'}},[mat('X','m2',1,10,10)])])]),
+      ];
+      const g = P.calculerStatsGlobales(projets);
+      // 16 m³ × 145 = 2320 ; 25 m² × 1.10 × 10 = 275 ; total 2595
+      ass(proche(g.montantHT, 2595));
+      ass(g.nbProjets === 2 && g.nbOuvrages === 2 && g.nbMateriaux === 2);
+    });
+
+    // Tri/filtre inchangés
+    test('trierParDateMaj', () => {
+      const t = P.trierParDateMaj([{id:'a',updatedAt:'2026-01-01T10:00:00Z'},{id:'b',updatedAt:'2026-11-01T10:00:00Z'}]);
+      ass(t[0].id === 'b');
+    });
+    test('filtrerParNom insensible casse', () => {
+      ass(P.filtrerParNom([{nom:'Maison'},{nom:'Hangar'}], 'maison').length === 1);
+    });
+    test('dateRelative il y a 2 h', () => {
+      const h = new Date(Date.now() - 2*3600*1000).toISOString();
+      ass(P.dateRelative(h) === 'il y a 2 h');
+    });
+
+    const tbody = document.getElementById('r'); const resume = document.getElementById('resume');
+    let ok = 0;
+    resultats.forEach((r,i) => { if (r.ok) ok++; const tr = document.createElement('tr'); tr.innerHTML = `<td>${i+1}</td><td>${r.n}</td><td class="${r.ok?'ok':'ko'}">${r.ok?'✓ OK':'✗ '+r.m}</td>`; tbody.appendChild(tr); });
+    const t = resultats.length;
+    resume.className = 'resume ' + (ok===t?'ok':'ko');
+    resume.textContent = ok===t ? `✓ ${ok} / ${t} tests réussis.` : `✗ ${t-ok} échec(s) sur ${t}.`;
+  </script>
+</body></html>

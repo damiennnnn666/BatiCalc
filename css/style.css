@@ -1,0 +1,397 @@
+/* =========================================================================
+   BatiCalc — style.css
+   ========================================================================
+   Contenu :
+     1. Variables de thème (clair + sombre)
+     2. Reset et base typographique
+     3. Layout général (sidebar + main)
+     4. Sidebar
+     5. En-tête de page
+     6. Grille de statistiques
+     7. Panneaux (cartes contenant tableaux)
+     8. Responsive
+   ------------------------------------------------------------------------- */
+
+/* =========================================================================
+   1. VARIABLES DE THÈME
+   -------------------------------------------------------------------------
+   Toutes les couleurs, rayons, ombres passent par des variables CSS.
+   Le thème sombre se contente de redéfinir ces mêmes variables.
+   Résultat : un seul endroit à toucher pour ajuster la charte.
+   ========================================================================= */
+
+:root {
+  /* Marque (identiques en clair et sombre pour garder la reconnaissance) */
+  --brand:              #263746;   /* Bleu ardoise */
+  --brand-dark:         #1b2834;
+  --accent:             #E68A45;   /* Orange chantier */
+  --accent-dark:        #c9733a;
+
+  /* États sémantiques */
+  --success:            #2f9e5f;
+  --danger:             #c0392b;
+  --warning:            #d49a1a;
+  --info:               #2f74b3;
+
+  /* Fonds (mode clair) */
+  --bg-app:             #F3F5F7;   /* Fond général */
+  --bg-surface:         #ffffff;   /* Cartes, tableaux */
+  --bg-surface-alt:     #f8f9fb;   /* Hover ligne, bandeau */
+  --bg-sidebar:         #263746;
+  --bg-sidebar-active:  #324a5f;
+
+  /* Texte */
+  --text:               #1a2733;
+  --text-muted:         #5a6b7a;
+  --text-subtle:        #8a97a3;
+  --text-on-brand:      #ffffff;
+  --text-on-sidebar:    #e4ebf1;
+  --text-on-sidebar-mt: #94a7b8;
+
+  /* Bordures */
+  --border:             #e4e7eb;
+  --border-strong:      #cfd4da;
+  --border-sidebar:     rgba(255, 255, 255, 0.08);
+
+  /* Ombres (très subtiles, type SaaS pro) */
+  --shadow-sm:          0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow:             0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg:          0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* Rayons */
+  --radius-sm:          6px;
+  --radius:             10px;
+  --radius-lg:          14px;
+
+  /* Espacements (base 4 px) */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-8:  32px;
+  --sp-10: 40px;
+
+  /* Typographie */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+               Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Layout */
+  --sidebar-w: 240px;
+
+  /* Transitions discrètes */
+  --t-fast: 120ms ease;
+  --t: 180ms ease;
+}
+
+/* ----- Thème sombre : on NE change que les variables ---------------------
+   Les composants n'ont rien à savoir du thème. */
+[data-theme="dark"] {
+  --bg-app:             #0f1620;
+  --bg-surface:         #1a232f;
+  --bg-surface-alt:     #202c3b;
+  --bg-sidebar:         #0b121b;
+  --bg-sidebar-active:  #1f2d3e;
+
+  --text:               #e6ebf1;
+  --text-muted:         #a3b0bf;
+  --text-subtle:        #6e7c8c;
+  --text-on-sidebar:    #dbe3eb;
+  --text-on-sidebar-mt: #7c8a9a;
+
+  --border:             #2a3644;
+  --border-strong:      #3a4756;
+  --border-sidebar:     rgba(255, 255, 255, 0.06);
+
+  --shadow-sm:          0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow:             0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-lg:          0 6px 20px rgba(0, 0, 0, 0.45);
+
+  /* L'orange est très légèrement adouci en sombre pour éviter de brûler l'œil */
+  --accent:             #ed9558;
+  --accent-dark:        #d07a3d;
+}
+
+/* =========================================================================
+   2. RESET ET BASE
+   ========================================================================= */
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; padding: 0; }
+
+html {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--bg-app);
+  color: var(--text);
+  color-scheme: light dark; /* scrollbars & form controls suivent le thème */
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg-app);
+  color: var(--text);
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+
+/* Tous les chiffres s'alignent parfaitement en colonne (utile pour les métrés) */
+.num, td.num, th.num, .stat-card__value, .input--numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus visible global : couleur orange, discret mais clair */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* =========================================================================
+   3. LAYOUT GÉNÉRAL
+   ========================================================================= */
+
+.main {
+  flex: 1 1 auto;
+  margin-left: var(--sidebar-w);
+  padding: var(--sp-8) var(--sp-10);
+  max-width: 100%;
+  min-width: 0; /* évite les débordements de tableaux */
+}
+
+/* =========================================================================
+   4. SIDEBAR
+   ========================================================================= */
+
+.sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--bg-sidebar);
+  color: var(--text-on-sidebar);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-sidebar);
+  z-index: 10;
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-5);
+  border-bottom: 1px solid var(--border-sidebar);
+}
+.sidebar__logo {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  background: rgba(230, 138, 69, 0.15);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+}
+.sidebar__title {
+  font-size: 1.05rem; font-weight: 600;
+  color: var(--text-on-sidebar);
+  letter-spacing: -0.01em;
+}
+.sidebar__subtitle {
+  font-size: 0.72rem; color: var(--text-on-sidebar-mt);
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar__nav {
+  flex: 1 1 auto;
+  padding: var(--sp-4) var(--sp-3);
+  display: flex; flex-direction: column; gap: 2px;
+}
+
+.nav-link {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3);
+  color: var(--text-on-sidebar-mt);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem; font-weight: 500;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-on-sidebar);
+}
+.nav-link.is-active {
+  background: var(--bg-sidebar-active);
+  color: var(--text-on-sidebar);
+}
+.nav-link svg { flex: 0 0 auto; opacity: 0.85; }
+
+.sidebar__footer {
+  padding: var(--sp-4) var(--sp-3);
+  border-top: 1px solid var(--border-sidebar);
+}
+
+/* =========================================================================
+   5. EN-TÊTE DE PAGE
+   ========================================================================= */
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-8);
+}
+
+.page-title {
+  font-size: 1.5rem;
+  color: var(--text);
+}
+.page-subtitle {
+  color: var(--text-muted);
+  margin-top: var(--sp-1);
+  font-size: 0.92rem;
+}
+.page-actions {
+  display: flex; align-items: center; gap: var(--sp-3);
+}
+
+/* =========================================================================
+   6. CARTES STATISTIQUES
+   ========================================================================= */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-8);
+}
+
+.stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  transition: border-color var(--t), box-shadow var(--t);
+}
+.stat-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+.stat-card__label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.stat-card__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.stat-card__unit {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.stat-card__hint {
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+}
+
+/* =========================================================================
+   7. PANNEAUX (cartes englobant un tableau)
+   ========================================================================= */
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border);
+}
+.panel__title {
+  font-size: 1rem;
+  color: var(--text);
+}
+.panel__subtitle {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.panel__actions {
+  display: flex; align-items: center; gap: var(--sp-3);
+}
+
+/* =========================================================================
+   8. RESPONSIVE
+   -------------------------------------------------------------------------
+   En v1.0 : on garde la sidebar fixe sur desktop (>= 1024 px),
+   et on bascule en "barre du haut compacte" en dessous.
+   Une vraie sidebar rétractable mobile viendra avec ui.js (v1.1).
+   ========================================================================= */
+
+@media (max-width: 1023px) {
+  .sidebar {
+    position: static;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    padding: var(--sp-2) var(--sp-4);
+  }
+  .sidebar__brand {
+    padding: var(--sp-2) 0;
+    border-bottom: none;
+    border-right: 1px solid var(--border-sidebar);
+    padding-right: var(--sp-4);
+    margin-right: var(--sp-4);
+  }
+  .sidebar__nav {
+    flex: 1 1 auto;
+    flex-direction: row;
+    padding: 0;
+    gap: var(--sp-1);
+    overflow-x: auto;
+  }
+  .nav-link { white-space: nowrap; padding: var(--sp-2) var(--sp-3); }
+  .sidebar__footer {
+    border-top: none;
+    border-left: 1px solid var(--border-sidebar);
+    padding: 0 0 0 var(--sp-3);
+  }
+  .main {
+    margin-left: 0;
+    padding: var(--sp-5);
+  }
+  body { flex-direction: column; }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-4);
+  }
+  .page-actions { width: 100%; }
+  .page-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .panel__header { flex-direction: column; align-items: flex-start; }
+}

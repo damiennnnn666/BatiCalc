@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><title>Tests — export.js (v1.3)</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem}
+    .resume{padding:1rem;border-radius:8px;margin-bottom:1.5rem;font-weight:600}
+    .resume.ok{background:#e6f7ea;color:#0a6b24;border:1px solid #a8e0b8}
+    .resume.ko{background:#fde8e8;color:#8a1a1a;border:1px solid #f5b4b4}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:.5rem .75rem;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f7f7f8}.ok{color:#0a6b24}.ko{color:#b00020;font-weight:600}
+    code{background:#f1f1f3;padding:.1rem .35rem;border-radius:4px;font-size:.9em}
+    .apercu{background:#fff;border:1px solid #e4e7eb;border-radius:6px;padding:12px;margin-top:20px}
+    .apercu h2{margin-top:0;font-size:14px;color:#263746}
+    pre{background:#f8f9fb;padding:10px;border-radius:4px;overflow-x:auto;font-size:11px;max-height:300px}
+    .btn{display:inline-block;margin:4px;padding:8px 14px;background:#263746;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px}
+  </style>
+</head>
+<body>
+  <h1>Tests — <code>export.js</code> v1.3</h1>
+  <div id="resume" class="resume">Exécution…</div>
+  <table><thead><tr><th>#</th><th>Test</th><th>Résultat</th></tr></thead><tbody id="r"></tbody></table>
+
+  <div class="apercu">
+    <h2>Aperçu CSV généré pour un projet test</h2>
+    <button class="btn" onclick="telechargerCSV()">Télécharger le CSV de test</button>
+    <button class="btn" onclick="ouvrirRapport()">Ouvrir le rapport HTML dans un onglet</button>
+    <pre id="apercuCSV"></pre>
+  </div>
+
+  <script src="../js/calculs.js"></script>
+  <script src="../js/storage.js"></script>
+  <script src="../js/projets.js"></script>
+  <script src="../js/export.js"></script>
+  <script>
+    const E = window.BatiCalc.export;
+    const P = window.BatiCalc.projets;
+    const resultats=[];
+    function test(n,fn){try{fn();resultats.push({n,ok:true,m:'OK'});}catch(e){resultats.push({n,ok:false,m:e.message});}}
+    function ass(c,m){if(!c)throw new Error(m||'FAIL');}
+
+    // ========== Projet test complet ==========
+    function projetTest() {
+      return {
+        id:'p1', nom:'Maison Dupont — RDC',
+        createdAt:'2026-12-01T10:00:00Z', updatedAt:'2026-12-06T10:00:00Z',
+        ouvrages: [
+          {
+            id:'o1', nom:'Maçonnerie', description:'Lot 03 — murs et planchers',
+            elements: [
+              {
+                id:'e1', nom:'Dalle béton RDC', type:'volume',
+                dimensions:{
+                  longueur:{valeur:10,unite:'m'}, largeur:{valeur:8,unite:'m'}, hauteur:{valeur:20,unite:'cm'}
+                },
+                materiaux:[
+                  {id:'m1', nom:'Béton C25/30', unite:'m3', consommation:1, pourcentagePertes:5, prixUnitaire:145},
+                  {id:'m2', nom:'Treillis soudé ST25C', unite:'m2', consommation:1.05, pourcentagePertes:5, prixUnitaire:4.5},
+                ],
+              },
+              {
+                id:'e2', nom:'Mur refend ouest', type:'surface',
+                dimensions:{longueur:{valeur:5.5,unite:'m'}, largeur:{valeur:2.8,unite:'m'}},
+                materiaux:[],
+              },
+            ],
+          },
+          {
+            id:'o2', nom:'Cloisons et doublages', description:'',
+            elements: [
+              {
+                id:'e3', nom:'Cloison BA13 — chambre', type:'surface',
+                dimensions:{longueur:{valeur:5.5,unite:'m'}, largeur:{valeur:2.8,unite:'m'}},
+                materiaux:[
+                  {id:'m3', nom:'Plaque BA13', unite:'m2', consommation:1.05, pourcentagePertes:5, prixUnitaire:8},
+                  {id:'m4', nom:'Rail métallique', unite:'ml', consommation:0.5, pourcentagePertes:5, prixUnitaire:3},
+                  {id:'m5', nom:'Vis', unite:'u', consommation:12, pourcentagePertes:10, prixUnitaire:0.05},
+                ],
+              },
+              {
+                id:'e4', nom:'Fenêtres PVC', type:'quantite',
+                dimensions:{nombre:12},
+                materiaux:[{id:'m6', nom:'Fenêtre 1,2×1 m', unite:'u', consommation:1, pourcentagePertes:0, prixUnitaire:450}],
+              },
+            ],
+          },
+        ],
+      };
+    }
+
+    // ========== CSV ==========
+    const int = E._internal;
+    test('csvEscape : champ simple inchangé', () => { ass(int.csvEscape('Hello') === 'Hello'); });
+    test('csvEscape : ; → guillemets', () => { ass(int.csvEscape('a;b') === '"a;b"'); });
+    test('csvEscape : " → doublés', () => { ass(int.csvEscape('a"b') === '"a""b"'); });
+    test('csvEscape : null/undefined → vide', () => { ass(int.csvEscape(null) === '' && int.csvEscape(undefined) === ''); });
+    test('csvNum : décimale virgule', () => { ass(int.csvNum(1.5) === '1,50' && int.csvNum(100, 0) === '100'); });
+    test('csvNum : NaN/∞ → vide', () => { ass(int.csvNum(NaN) === '' && int.csvNum(Infinity) === ''); });
+    test('csvLine : séparateur ;', () => { ass(int.csvLine(['A','B','C']) === 'A;B;C'); });
+
+    // CSV complet
+    const csv = E.genererCSV(projetTest());
+    test('genererCSV : commence par BOM UTF-8', () => { ass(csv.charCodeAt(0) === 0xFEFF); });
+    test('genererCSV : contient le nom du projet', () => { ass(csv.includes('Maison Dupont')); });
+    test('genererCSV : contient les 2 ouvrages', () => { ass(csv.includes('Maçonnerie') && csv.includes('Cloisons et doublages')); });
+    test('genererCSV : contient les en-têtes du tableau', () => {
+      ass(csv.includes('Ouvrage;Élément;Type;Dimensions;Quantité;Unité;Matériau;'));
+    });
+    test('genererCSV : contient les 4 éléments', () => {
+      ass(csv.includes('Dalle béton RDC') && csv.includes('Mur refend ouest') && csv.includes('Cloison BA13 — chambre') && csv.includes('Fenêtres PVC'));
+    });
+    test('genererCSV : élément sans matériau a quand même une ligne', () => {
+      // Le mur refend n'a aucun matériau → ligne présente avec champs mat. vides
+      const lignes = csv.split('\r\n');
+      const l = lignes.find(l => l.includes('Mur refend ouest'));
+      ass(l && l.endsWith(';;;;;;;;'));
+    });
+    test('genererCSV : décimales françaises', () => { ass(csv.includes(',')); });
+    test('genererCSV : total général en dernière ligne', () => { ass(csv.includes('Total général HT')); });
+
+    // Vérification mathématique du total dans le CSV
+    test('genererCSV : total correspond au calcul projets.js', () => {
+      const p = projetTest();
+      const stats = P.calculerStatsProjet(p);
+      // Dalle 16 m³ : Béton 1×16×1.05×145 = 2436 ; Treillis 1.05×16×1.05×4.5 = 79.38 => 2515.38
+      // Cloison 15.4 m² : BA13 1.05×15.4×1.05×8 = 135.828 ; Rail 0.5×15.4×1.05×3 = 24.255 ; Vis 12×15.4×1.1×0.05 = 10.164 => 170.247
+      // Fenêtres 12u : 12×1×1×450 = 5400
+      // Total attendu : 2515.38 + 170.247 + 5400 = 8085.627
+      ass(Math.abs(stats.montantHT - 8085.627) < 1e-6, 'calcul: ' + stats.montantHT);
+      // Le CSV doit contenir cette valeur (formatée '8085,63')
+      ass(csv.includes('8085,63'), 'CSV contient 8085,63');
+    });
+
+    // ========== RAPPORT HTML ==========
+    const html = E.genererRapportHTML(projetTest());
+    test('genererRapportHTML : DOCTYPE HTML5', () => { ass(/^<!DOCTYPE html>/i.test(html)); });
+    test('genererRapportHTML : encodage UTF-8', () => { ass(html.includes('charset="UTF-8"')); });
+    test('genererRapportHTML : page de garde avec nom projet', () => { ass(html.includes('class="cover__title">Maison Dupont'.replace('"', '&quot;').replace('&quot;', '"'))); });
+    test('genererRapportHTML : @media print présent', () => { ass(html.includes('@media print')); });
+    test('genererRapportHTML : règle @page A4', () => { ass(html.includes('@page') && html.includes('A4')); });
+    test('genererRapportHTML : synthèse avec stats', () => { ass(html.includes('Synthèse du projet')); });
+    test('genererRapportHTML : section par ouvrage', () => { ass(html.includes('Ouvrage — Maçonnerie') && html.includes('Ouvrage — Cloisons et doublages')); });
+    test('genererRapportHTML : tableau de matériaux par élément', () => { ass(html.includes('Plaque BA13') && html.includes('Béton C25/30')); });
+    test('genererRapportHTML : total général affiché', () => { ass(html.includes('Total général HT')); });
+    test('genererRapportHTML : montants formatés en euros', () => { ass(html.includes('€')); });
+    test('genererRapportHTML : échappement HTML sécurisé', () => {
+      const p = projetTest();
+      p.nom = '<script>alert(1)</script>';
+      const h = E.genererRapportHTML(p);
+      ass(!h.includes('<script>alert(1)</script>'), 'balise script non échappée dans la sortie');
+      ass(h.includes('&lt;script&gt;'));
+    });
+    test('genererRapportHTML : projet sans ouvrage ne casse pas', () => {
+      const h = E.genererRapportHTML({id:'x', nom:'Vide', ouvrages:[]});
+      ass(h.includes('Vide') && h.includes('aucun ouvrage'));
+    });
+    test('genererRapportHTML : élément sans matériau affiche "Aucun matériau"', () => {
+      ass(html.includes('Aucun matériau'));
+    });
+
+    // Affichage
+    document.getElementById('apercuCSV').textContent = csv.slice(1); // on retire le BOM pour l'affichage
+    window.telechargerCSV = () => {
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'baticalc-test.csv';
+      a.click(); URL.revokeObjectURL(url);
+    };
+    window.ouvrirRapport = () => {
+      const w = window.open('', '_blank');
+      w.document.open(); w.document.write(html); w.document.close();
+    };
+
+    // Rendu table
+    const tbody=document.getElementById('r'); const resume=document.getElementById('resume');
+    let ok=0;
+    resultats.forEach((r,i)=>{
+      if(r.ok)ok++;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${i+1}</td><td>${r.n}</td><td class="${r.ok?'ok':'ko'}">${r.ok?'✓ OK':'✗ '+r.m}</td>`;
+      tbody.appendChild(tr);
+    });
+    const t=resultats.length;
+    resume.className='resume '+(ok===t?'ok':'ko');
+    resume.textContent = ok===t ? `✓ ${ok} / ${t} tests réussis.` : `✗ ${t-ok} échec(s) sur ${t}.`;
+  </script>
+</body></html>

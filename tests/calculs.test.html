@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Tests — BatiCalc : calculs.js</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1 { margin-bottom: 0.25rem; }
+    .meta { color: #666; margin-bottom: 1.5rem; }
+    .resume { padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 600; }
+    .resume.ok { background: #e6f7ea; color: #0a6b24; border: 1px solid #a8e0b8; }
+    .resume.ko { background: #fde8e8; color: #8a1a1a; border: 1px solid #f5b4b4; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { background: #f7f7f8; }
+    .ok { color: #0a6b24; }
+    .ko { color: #b00020; font-weight: 600; }
+    code { background: #f1f1f3; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>Tests — <code>calculs.js</code></h1>
+  <p class="meta">Ouvre ce fichier directement dans un navigateur. Aucun serveur, aucune installation.</p>
+
+  <div id="resume" class="resume">Exécution en cours…</div>
+
+  <table>
+    <thead>
+      <tr><th>#</th><th>Test</th><th>Attendu</th><th>Obtenu</th><th>Résultat</th></tr>
+    </thead>
+    <tbody id="resultats"></tbody>
+  </table>
+
+  <script src="../js/calculs.js"></script>
+  <script>
+    /**
+     * Mini-moteur de tests maison.
+     * On n'utilise pas Jest/Vitest exprès : pas d'install, tu ouvres le
+     * fichier et tu vois les lignes vertes ou rouges. C'est tout.
+     */
+    const C = window.BatiCalc.calculs;
+    const resultats = [];
+
+    function test(nom, attendu, obtenu, tolerance = 0) {
+      let ok;
+      if (typeof attendu === 'number' && typeof obtenu === 'number') {
+        ok = Math.abs(attendu - obtenu) <= tolerance;
+      } else {
+        ok = JSON.stringify(attendu) === JSON.stringify(obtenu);
+      }
+      resultats.push({ nom, attendu, obtenu, ok });
+    }
+
+    function testErreur(nom, fn) {
+      let ok = false;
+      let obtenu = '(aucune erreur)';
+      try { fn(); } catch (e) { ok = true; obtenu = `Erreur: ${e.message}`; }
+      resultats.push({ nom, attendu: '(doit lever une erreur)', obtenu, ok });
+    }
+
+    // ---------------------------------------------------------------------
+    // 1) Conversions d'unités
+    // ---------------------------------------------------------------------
+    test('versMetres : 2,5 m => 2,5',                 2.5,   C.versMetres(2.5, 'm'));
+    test('versMetres : 250 cm => 2,5',                2.5,   C.versMetres(250, 'cm'));
+    test('versMetres : 2500 mm => 2,5',               2.5,   C.versMetres(2500, 'mm'), 1e-9);
+    test('versMetres : 0 cm => 0',                    0,     C.versMetres(0, 'cm'));
+    test('depuisMetres : 2,5 m => 250 cm',            250,   C.depuisMetres(2.5, 'cm'));
+    test('depuisMetres : 2,5 m => 2500 mm',           2500,  C.depuisMetres(2.5, 'mm'), 1e-6);
+    testErreur('versMetres refuse une unité inconnue', () => C.versMetres(1, 'km'));
+    testErreur('versMetres refuse une valeur négative', () => C.versMetres(-1, 'm'));
+    testErreur('versMetres refuse NaN',                 () => C.versMetres(NaN, 'm'));
+
+    // ---------------------------------------------------------------------
+    // 2) Arrondis
+    // ---------------------------------------------------------------------
+    test('arrondir : 1,005 à 2 décimales => 1,01',    1.01,  C.arrondir(1.005, 2));
+    test('arrondir : 2,345 à 2 décimales => 2,35',    2.35,  C.arrondir(2.345, 2));
+    test('arrondir : 10 / 3 à 2 décimales => 3,33',   3.33,  C.arrondir(10 / 3, 2));
+    test('arrondir : 10 / 3 à 4 décimales => 3,3333', 3.3333,C.arrondir(10 / 3, 4));
+    test('arrondir : entier reste entier',            5,     C.arrondir(5, 2));
+
+    // ---------------------------------------------------------------------
+    // 3) Géométrie
+    // ---------------------------------------------------------------------
+    // Surface : mur de 5 m × 2,5 m = 12,5 m²
+    test('surface : 5 m × 2,5 m => 12,5 m²',
+      12.5,
+      C.surface({ valeur: 5, unite: 'm' }, { valeur: 2.5, unite: 'm' })
+    );
+
+    // Mélange d'unités : 5 m × 250 cm doit donner 12,5 m² (pas 1250 !)
+    test('surface : 5 m × 250 cm => 12,5 m² (mélange unités)',
+      12.5,
+      C.surface({ valeur: 5, unite: 'm' }, { valeur: 250, unite: 'cm' })
+    );
+
+    // Dalle béton : 10 m × 8 m × 20 cm = 16 m³
+    test('volume : dalle 10 m × 8 m × 20 cm => 16 m³',
+      16,
+      C.volume(
+        { valeur: 10, unite: 'm' },
+        { valeur: 8,  unite: 'm' },
+        { valeur: 20, unite: 'cm' }
+      )
+    );
+
+    // Périmètre d'une pièce 4 m × 3 m = 14 m
+    test('perimetreRectangle : 4 m × 3 m => 14 m',
+      14,
+      C.perimetreRectangle({ valeur: 4, unite: 'm' }, { valeur: 3, unite: 'm' })
+    );
+
+    test('longueur : 2500 mm => 2,5 m',
+      2.5,
+      C.longueur({ valeur: 2500, unite: 'mm' }),
+      1e-9
+    );
+
+    // ---------------------------------------------------------------------
+    // 4) Pertes et coûts
+    // ---------------------------------------------------------------------
+    // 100 m² de carrelage avec 10% de pertes => commander 110 m²
+    test('appliquerPertes : 100 m² + 10% => 110 m²',
+      110,
+      C.appliquerPertes(100, 10)
+    );
+    test('appliquerPertes : 50 m³ + 0% => 50 m³',
+      50,
+      C.appliquerPertes(50, 0)
+    );
+    test('appliquerPertes : 100 + 7,5% => 107,5',
+      107.5,
+      C.appliquerPertes(100, 7.5)
+    );
+    testErreur('appliquerPertes refuse des pertes négatives',
+      () => C.appliquerPertes(100, -5));
+
+    // Coût : 110 m² × 25 €/m² = 2750 €
+    test('coutTotal : 110 × 25 => 2750',
+      2750,
+      C.coutTotal(110, 25)
+    );
+
+    // Ligne complète : 100 m² nets + 10% + 25 €/m²
+    // => commandé : 110 ; montant : 2750 €
+    const ligne = C.calculerLigneMateriau({
+      quantiteNette: 100,
+      pourcentagePertes: 10,
+      prixUnitaire: 25,
+    });
+    test('calculerLigneMateriau : quantité commandée 110',   110,  ligne.quantiteCommande);
+    test('calculerLigneMateriau : montant HT 2750 €',        2750, ligne.montantHT);
+
+    // Totalisation de 3 lignes : 2750 + 500 + 1234,56 = 4484,56 €
+    test('totaliserMontants : somme de 3 lignes',
+      4484.56,
+      C.totaliserMontants([
+        { montantHT: 2750 },
+        { montantHT: 500 },
+        { montantHT: 1234.56 },
+      ]),
+      1e-9
+    );
+
+    // ---------------------------------------------------------------------
+    // 5) Cas métier réaliste (métré complet d'un petit ouvrage)
+    // ---------------------------------------------------------------------
+    // Dallage béton : 12,5 m × 6 m × 15 cm, pertes 5%, béton à 145 €/m³
+    const vol = C.volume(
+      { valeur: 12.5, unite: 'm' },
+      { valeur: 6,    unite: 'm' },
+      { valeur: 15,   unite: 'cm' }
+    );
+    // 12.5 * 6 * 0.15 = 11,25 m³
+    test('scénario béton : volume brut 11,25 m³', 11.25, vol, 1e-9);
+
+    const resBeton = C.calculerLigneMateriau({
+      quantiteNette: vol,
+      pourcentagePertes: 5,
+      prixUnitaire: 145,
+    });
+    // Commandé : 11,25 × 1,05 = 11,8125 m³
+    // Montant  : 11,8125 × 145 = 1712,8125 €
+    test('scénario béton : quantité commandée 11,8125 m³', 11.8125, resBeton.quantiteCommande, 1e-9);
+    test('scénario béton : montant HT 1712,8125 €',        1712.8125, resBeton.montantHT, 1e-9);
+
+    // ---------------------------------------------------------------------
+    // Affichage des résultats
+    // ---------------------------------------------------------------------
+    const tbody = document.getElementById('resultats');
+    const resume = document.getElementById('resume');
+    let nbOk = 0;
+
+    resultats.forEach((r, i) => {
+      if (r.ok) nbOk++;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${r.nom}</td>
+        <td><code>${JSON.stringify(r.attendu)}</code></td>
+        <td><code>${JSON.stringify(r.obtenu)}</code></td>
+        <td class="${r.ok ? 'ok' : 'ko'}">${r.ok ? '✓ OK' : '✗ ÉCHEC'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const total = resultats.length;
+    if (nbOk === total) {
+      resume.className = 'resume ok';
+      resume.textContent = `✓ ${nbOk} / ${total} tests réussis.`;
+    } else {
+      resume.className = 'resume ko';
+      resume.textContent = `✗ ${total - nbOk} test(s) en échec sur ${total}.`;
+    }
+  </script>
+</body>
+</html>

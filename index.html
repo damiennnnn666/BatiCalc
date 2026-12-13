@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="BatiCalc — Métrés, quantitatifs et estimations pour l'économie de la construction.">
+  <title>BatiCalc — Métrés et estimations</title>
+
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('baticalc.theme');
+        var dark = pref ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>
+      <rect x='4' y='4' width='24' height='24' rx='5' fill='%23263746'/>
+      <path d='M9 20 L16 10 L23 20 Z' fill='none' stroke='%23E68A45' stroke-width='2' stroke-linejoin='round'/>
+    </svg>">
+</head>
+<body>
+
+  <aside class="sidebar" aria-label="Navigation principale">
+    <div class="sidebar__brand">
+      <div class="sidebar__logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28">
+          <rect x="4" y="4" width="24" height="24" rx="5" fill="currentColor" opacity="0.15"/>
+          <path d="M9 20 L16 10 L23 20 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div><div class="sidebar__title">BatiCalc</div><div class="sidebar__subtitle">v1.5.1</div></div>
+    </div>
+
+    <nav class="sidebar__nav">
+      <a href="#dashboard" class="nav-link is-active" data-view="dashboard">
+        <svg viewBox="0 0 20 20" width="18" height="18"><rect x="2" y="2" width="7" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="2" width="7" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="13" width="7" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="9" width="7" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>Tableau de bord</span>
+      </a>
+      <a href="#projets" class="nav-link" data-view="projets">
+        <svg viewBox="0 0 20 20" width="18" height="18"><path d="M2 5.5 A1.5 1.5 0 0 1 3.5 4 H8 L10 6 H16.5 A1.5 1.5 0 0 1 18 7.5 V15 A1.5 1.5 0 0 1 16.5 16.5 H3.5 A1.5 1.5 0 0 1 2 15 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span>Projets</span>
+      </a>
+      <a href="#catalogue" class="nav-link" data-view="catalogue">
+        <svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 2 L17 6 V14 L10 18 L3 14 V6 Z M10 2 V10 M3 6 L10 10 L17 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span>Catalogue matériaux</span>
+      </a>
+      <a href="#metres" class="nav-link" data-view="metres">
+        <svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 13 L13 3 L17 7 L7 17 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 10 L7.5 11.5 M9 7 L10.5 8.5 M12 4 L13.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>Métrés globaux</span>
+      </a>
+    </nav>
+
+    <div class="sidebar__footer">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Basculer le thème">
+        <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="3.5" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="10" y1="1.5" x2="10" y2="3.5"/><line x1="10" y1="16.5" x2="10" y2="18.5"/><line x1="1.5" y1="10" x2="3.5" y2="10"/><line x1="16.5" y1="10" x2="18.5" y2="10"/><line x1="3.9" y1="3.9" x2="5.3" y2="5.3"/><line x1="14.7" y1="14.7" x2="16.1" y2="16.1"/><line x1="3.9" y1="16.1" x2="5.3" y2="14.7"/><line x1="14.7" y1="5.3" x2="16.1" y2="3.9"/></g></svg>
+        <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 20 20" width="16" height="16"><path d="M15.5 12.5 A6.5 6.5 0 0 1 7.5 4.5 A6.5 6.5 0 1 0 15.5 12.5 Z" fill="currentColor"/></svg>
+        <span class="theme-toggle__label">Thème</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view" id="viewDashboard">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Tableau de bord</h1>
+          <p class="page-subtitle">Vue d'ensemble de vos projets et métrés en cours.</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn--ghost" type="button" data-action="importer"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 3 V13 M6 9 L10 13 L14 9 M3 16 H17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Importer</button>
+          <button class="btn btn--primary" type="button" data-action="nouveau-projet"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 4 V16 M4 10 H16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>Nouveau projet</button>
+        </div>
+      </header>
+
+      <section class="stat-grid">
+        <article class="stat-card"><div class="stat-card__label">Projets actifs</div><div class="stat-card__value" data-stat="projets">0</div><div class="stat-card__hint" data-stat-hint="projets">Aucun projet</div></article>
+        <article class="stat-card"><div class="stat-card__label">Éléments de métré</div><div class="stat-card__value" data-stat="elements">0</div><div class="stat-card__hint">Toutes catégories</div></article>
+        <article class="stat-card"><div class="stat-card__label">Volume total</div><div class="stat-card__value" data-stat="volume">0,00 <span class="stat-card__unit">m³</span></div><div class="stat-card__hint">Somme des éléments "volume"</div></article>
+        <article class="stat-card"><div class="stat-card__label">Montant total HT</div><div class="stat-card__value" data-stat="montant">0,00 <span class="stat-card__unit">€</span></div><div class="stat-card__hint">Matériaux, pertes incluses</div></article>
+      </section>
+
+      <section class="panel">
+        <div class="panel__header">
+          <div><h2 class="panel__title">Projets récents</h2><p class="panel__subtitle">Les 5 derniers projets modifiés.</p></div>
+        </div>
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>Nom du projet</th><th>Éléments</th>
+            <th class="num">Volume (m³)</th><th class="num">Surface (m²)</th>
+            <th class="num">Montant HT</th><th>Dernière modif.</th>
+          </tr></thead><tbody id="projetsRecentsBody"></tbody></table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ LISTE PROJETS ============ -->
+    <section class="view" id="viewProjets" hidden>
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Projets</h1>
+          <p class="page-subtitle"><span id="projetsCount">0 projet</span> — sauvegardés localement.</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn--ghost" type="button" data-action="importer"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 3 V13 M6 9 L10 13 L14 9 M3 16 H17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Importer</button>
+          <button class="btn btn--primary" type="button" data-action="nouveau-projet"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 4 V16 M4 10 H16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>Nouveau projet</button>
+        </div>
+      </header>
+      <section class="panel">
+        <div class="panel__header">
+          <div><h2 class="panel__title">Tous les projets</h2><p class="panel__subtitle">Cliquez une ligne pour ouvrir le détail.</p></div>
+          <div class="panel__actions"><input type="search" class="input input--search" id="rechercheProjets" placeholder="Rechercher…"></div>
+        </div>
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>Nom du projet</th><th>Éléments</th>
+            <th class="num">Volume (m³)</th><th class="num">Surface (m²)</th>
+            <th class="num">Montant HT</th><th>Dernière modif.</th><th class="actions"></th>
+          </tr></thead><tbody id="projetsTableBody"></tbody></table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ DÉTAIL PROJET (rendu par ui.js) ============ -->
+    <section class="view" id="viewProjetDetail" hidden></section>
+
+    <!-- ============ CATALOGUE ============ -->
+    <section class="view" id="viewCatalogue" hidden>
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Catalogue matériaux</h1>
+          <p class="page-subtitle"><span id="catalogueCount">0 matériau</span> — réutilisable dans tous vos projets. Les prix d'un matériau ajouté à un élément ne changent pas si le catalogue est modifié ensuite.</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn--primary" data-action="nouveau-catalogue-item">
+            <svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 4 V16 M4 10 H16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+            Ajouter un matériau
+          </button>
+        </div>
+      </header>
+      <section class="panel">
+        <div class="table-wrapper">
+          <table class="table"><thead><tr>
+            <th>Nom</th><th>Catégorie</th><th>Unité</th>
+            <th class="num">Conso. par défaut</th><th class="num">Pertes par défaut</th>
+            <th class="num">Prix unitaire HT</th><th class="actions"></th>
+          </tr></thead><tbody id="catalogueBody"></tbody></table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ PLACEHOLDER (Métrés globaux) ============ -->
+    <section class="view" id="viewPlaceholder" hidden>
+      <header class="page-header">
+        <div>
+          <h1 class="page-title" id="placeholderTitre">Section</h1>
+          <p class="page-subtitle" id="placeholderTexte"></p>
+        </div>
+      </header>
+      <section class="panel"><div class="empty-state" style="padding: 48px 24px;">
+        <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M24 16 V24 L30 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <p class="empty-state__title">Section à venir</p>
+        <p class="empty-state__hint">Cette fonctionnalité sera ajoutée dans une prochaine version.</p>
+      </div></section>
+    </section>
+
+  </main>
+
+  <!-- ===== MODALES ===== -->
+
+  <dialog class="dialog" id="dialogCreer">
+    <form class="dialog__box" id="dialogCreerForm" method="dialog">
+      <header class="dialog__header"><h2 class="dialog__title">Nouveau projet</h2><button type="button" class="dialog__close" data-close aria-label="Fermer">&times;</button></header>
+      <div class="dialog__body">
+        <label class="field-label" for="dialogCreerNom">Nom du projet</label>
+        <input type="text" class="input" id="dialogCreerNom" required maxlength="80" autocomplete="off" placeholder="Ex. Maison Dupont — RDC">
+        <span class="field-error" id="dialogCreerErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="submit" class="btn btn--primary">Créer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialogRenommer">
+    <form class="dialog__box" id="dialogRenommerForm" method="dialog">
+      <header class="dialog__header"><h2 class="dialog__title">Renommer le projet</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <label class="field-label" for="dialogRenommerNom">Nouveau nom</label>
+        <input type="text" class="input" id="dialogRenommerNom" required maxlength="80">
+        <input type="hidden" id="dialogRenommerId">
+        <span class="field-error" id="dialogRenommerErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="submit" class="btn btn--primary">Enregistrer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialogSupprimer">
+    <div class="dialog__box">
+      <header class="dialog__header"><h2 class="dialog__title">Supprimer le projet ?</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <p>Le projet <strong id="dialogSupprimerNom"></strong> va être supprimé, avec tous ses ouvrages, éléments et matériaux.</p>
+        <p class="text-muted" style="margin-top:8px;">Action irréversible. Pensez à exporter en JSON avant.</p>
+        <input type="hidden" id="dialogSupprimerId">
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="button" class="btn btn--danger-filled" id="dialogSupprimerValider">Supprimer définitivement</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="dialogOuvrage">
+    <form class="dialog__box" id="dialogOuvrageForm" method="dialog">
+      <header class="dialog__header"><h2 class="dialog__title" id="dialogOuvrageTitre">Nouvel ouvrage</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <label class="field-label" for="dialogOuvrageNom">Nom de l'ouvrage</label>
+        <input type="text" class="input" id="dialogOuvrageNom" required maxlength="80" placeholder="Maçonnerie, Peinture, Terrassement…">
+        <label class="field-label" for="dialogOuvrageDescription" style="margin-top:16px;">Description (optionnelle)</label>
+        <textarea class="textarea" id="dialogOuvrageDescription" maxlength="500" placeholder="Précisions, phasage, remarques…"></textarea>
+        <input type="hidden" id="dialogOuvrageId"><input type="hidden" id="dialogOuvrageProjetId">
+        <span class="field-error" id="dialogOuvrageErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="submit" class="btn btn--primary" id="dialogOuvrageValider">Créer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialogSupprimerOuvrage">
+    <div class="dialog__box">
+      <header class="dialog__header"><h2 class="dialog__title">Supprimer l'ouvrage ?</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <p>L'ouvrage <strong id="dialogSupprimerOuvrageNom"></strong> (<span id="dialogSupprimerOuvrageCompteur"></span>) va être supprimé.</p>
+        <p class="text-muted" style="margin-top:8px;">Tous les éléments et matériaux qu'il contient seront supprimés. Irréversible.</p>
+        <input type="hidden" id="dialogSupprimerOuvrageProjetId"><input type="hidden" id="dialogSupprimerOuvrageId">
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="button" class="btn btn--danger-filled" id="dialogSupprimerOuvrageValider">Supprimer définitivement</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--large" id="dialogElement">
+    <form class="dialog__box" id="dialogElementForm" method="dialog">
+      <header class="dialog__header"><h2 class="dialog__title" id="dialogElementTitre">Nouvel élément</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <div class="form-grid form-grid--2">
+          <div><label class="field-label" for="dialogElementNom">Nom de l'élément</label><input type="text" class="input" id="dialogElementNom" required maxlength="80" placeholder="Mur ouest, Dalle RDC…"></div>
+          <div><label class="field-label" for="dialogElementType">Type de métré</label>
+            <select class="select" id="dialogElementType">
+              <option value="longueur">Longueur</option>
+              <option value="surface" selected>Surface</option>
+              <option value="volume">Volume</option>
+              <option value="perimetre">Périmètre</option>
+              <option value="quantite">Quantité (unités)</option>
+            </select>
+          </div>
+        </div>
+        <div id="dialogElementDimensions" class="dim-group"></div>
+        <input type="hidden" id="dialogElementProjetId"><input type="hidden" id="dialogElementOuvrageId"><input type="hidden" id="dialogElementId">
+        <span class="field-error" id="dialogElementErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="submit" class="btn btn--primary" id="dialogElementValider">Ajouter l'élément</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialogSupprimerElement">
+    <div class="dialog__box">
+      <header class="dialog__header"><h2 class="dialog__title">Supprimer l'élément ?</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <p>L'élément <strong id="dialogSupprimerElementNom"></strong> et ses matériaux vont être supprimés.</p>
+        <input type="hidden" id="dialogSupprimerElementProjetId"><input type="hidden" id="dialogSupprimerElementOuvrageId"><input type="hidden" id="dialogSupprimerElementId">
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="button" class="btn btn--danger-filled" id="dialogSupprimerElementValider">Supprimer</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ===== MATÉRIAUX ===== -->
+
+  <!-- Panneau matériaux d'un élément -->
+  <dialog class="dialog dialog--xl" id="dialogMateriaux">
+    <div class="dialog__box">
+      <header class="dialog__header">
+        <div>
+          <h2 class="dialog__title" id="dialogMateriauxTitre">Matériaux</h2>
+          <p class="dialog__subtitle" id="dialogMateriauxSousTitre"></p>
+        </div>
+        <button type="button" class="dialog__close" data-close>&times;</button>
+      </header>
+      <div class="dialog__body dialog__body--no-pad">
+        <div class="table-wrapper">
+          <table class="table table--compact table--materiaux">
+            <thead><tr>
+              <th>Nom</th><th>Unité</th>
+              <th class="num">Conso /u</th><th class="num">Qté base</th>
+              <th class="num">Pertes</th><th class="num">Qté commandée</th>
+              <th class="num">Prix HT</th><th class="num">Total HT</th>
+              <th class="actions"></th>
+            </tr></thead>
+            <tbody id="dialogMateriauxBody"></tbody>
+            <tfoot><tr>
+              <td colspan="7" class="num text-muted">Total HT élément :</td>
+              <td class="num" id="dialogMateriauxTotal">—</td>
+              <td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Fermer</button>
+        <button type="button" class="btn btn--primary" data-action="nouveau-materiau">
+          <svg viewBox="0 0 20 20" width="14" height="14"><path d="M10 4 V16 M4 10 H16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+          Ajouter un matériau
+        </button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Créer / modifier un matériau -->
+  <dialog class="dialog dialog--large" id="dialogMateriau">
+    <form class="dialog__box" id="dialogMateriauForm" method="dialog">
+      <header class="dialog__header"><h2 class="dialog__title" id="dialogMateriauTitre">Ajouter un matériau</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <label class="field-label" for="dialogMateriauCataloguePicker">Depuis le catalogue (optionnel)</label>
+        <select class="select" id="dialogMateriauCataloguePicker"><option value="">— Choisir dans le catalogue —</option></select>
+
+        <div class="form-grid form-grid--2" style="margin-top: var(--sp-4);">
+          <div><label class="field-label" for="dialogMateriauNom">Nom du matériau</label><input type="text" class="input" id="dialogMateriauNom" required maxlength="80" placeholder="Ex. Plaque BA13 2,50 × 1,20"></div>
+          <div><label class="field-label" for="dialogMateriauUnite">Unité</label>
+            <select class="select" id="dialogMateriauUnite">
+              <option value="u">u (unité)</option><option value="m2">m²</option><option value="m3">m³</option>
+              <option value="m">m</option><option value="ml">ml</option>
+              <option value="kg">kg</option><option value="sac">sac</option><option value="l">l</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid--3" style="margin-top: var(--sp-3);">
+          <div><label class="field-label" for="dialogMateriauConsommation">Consommation (par unité d'élément)</label><input type="number" step="any" min="0" class="input input--numeric" id="dialogMateriauConsommation" required></div>
+          <div><label class="field-label" for="dialogMateriauPertes">% Pertes</label><input type="number" step="0.1" min="0" class="input input--numeric" id="dialogMateriauPertes" required></div>
+          <div><label class="field-label" for="dialogMateriauPrix">Prix HT (€)</label><input type="number" step="0.01" min="0" class="input input--numeric" id="dialogMateriauPrix" required></div>
+        </div>
+
+        <div class="apercu-calcul" id="dialogMateriauApercu"></div>
+
+        <input type="hidden" id="dialogMateriauId"><input type="hidden" id="dialogMateriauCatalogueId">
+        <span class="field-error" id="dialogMateriauErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="submit" class="btn btn--primary" id="dialogMateriauValider">Ajouter</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialogSupprimerMateriau">
+    <div class="dialog__box">
+      <header class="dialog__header"><h2 class="dialog__title">Supprimer le matériau ?</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <p>Le matériau <strong id="dialogSupprimerMateriauNom"></strong> va être retiré de cet élément.</p>
+        <input type="hidden" id="dialogSupprimerMateriauId">
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="button" class="btn btn--danger-filled" id="dialogSupprimerMateriauValider">Supprimer</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Créer / modifier un item du catalogue -->
+  <dialog class="dialog dialog--large" id="dialogCatalogue">
+    <form class="dialog__box" id="dialogCatalogueForm" method="dialog">
+      <header class="dialog__header"><h2 class="dialog__title" id="dialogCatalogueTitre">Nouveau matériau du catalogue</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <div class="form-grid form-grid--2">
+          <div><label class="field-label" for="dialogCatalogueNom">Nom</label><input type="text" class="input" id="dialogCatalogueNom" required maxlength="80" placeholder="Ex. Plaque BA13 2,50 × 1,20"></div>
+          <div><label class="field-label" for="dialogCatalogueCategorie">Catégorie (optionnel)</label><input type="text" class="input" id="dialogCatalogueCategorie" maxlength="50" placeholder="Ex. Cloisons, Peinture…"></div>
+        </div>
+        <div class="form-grid form-grid--2" style="margin-top: var(--sp-3);">
+          <div><label class="field-label" for="dialogCatalogueUnite">Unité</label>
+            <select class="select" id="dialogCatalogueUnite">
+              <option value="u">u (unité)</option><option value="m2">m²</option><option value="m3">m³</option>
+              <option value="m">m</option><option value="ml">ml</option>
+              <option value="kg">kg</option><option value="sac">sac</option><option value="l">l</option>
+            </select>
+          </div>
+          <div><label class="field-label" for="dialogCataloguePrix">Prix unitaire HT (€)</label><input type="number" step="0.01" min="0" class="input input--numeric" id="dialogCataloguePrix" required></div>
+        </div>
+        <div class="form-grid form-grid--2" style="margin-top: var(--sp-3);">
+          <div><label class="field-label" for="dialogCatalogueConsoDefaut">Consommation par défaut (optionnel)</label><input type="number" step="any" min="0" class="input input--numeric" id="dialogCatalogueConsoDefaut" placeholder="Ex. 1,05"></div>
+          <div><label class="field-label" for="dialogCataloguePertesDefaut">% Pertes par défaut (optionnel)</label><input type="number" step="0.1" min="0" class="input input--numeric" id="dialogCataloguePertesDefaut" placeholder="Ex. 10"></div>
+        </div>
+        <input type="hidden" id="dialogCatalogueId">
+        <span class="field-error" id="dialogCatalogueErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="submit" class="btn btn--primary" id="dialogCatalogueValider">Ajouter</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialogSupprimerCatalogue">
+    <div class="dialog__box">
+      <header class="dialog__header"><h2 class="dialog__title">Retirer du catalogue ?</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <p>Le matériau <strong id="dialogSupprimerCatalogueNom"></strong> va être retiré du catalogue.</p>
+        <p class="text-muted" style="margin-top:8px;">Les matériaux déjà ajoutés aux éléments de vos projets ne sont pas affectés.</p>
+        <input type="hidden" id="dialogSupprimerCatalogueId">
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="button" class="btn btn--danger-filled" id="dialogSupprimerCatalogueValider">Retirer</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Importer JSON -->
+  <dialog class="dialog" id="dialogImporter">
+    <div class="dialog__box">
+      <header class="dialog__header"><h2 class="dialog__title">Importer des projets</h2><button type="button" class="dialog__close" data-close>&times;</button></header>
+      <div class="dialog__body">
+        <label class="field-label" for="dialogImporterFichier">Fichier JSON</label>
+        <input type="file" class="input" id="dialogImporterFichier" accept="application/json,.json">
+        <label class="field-label" for="dialogImporterMode" style="margin-top:16px;">Mode</label>
+        <select class="select" id="dialogImporterMode">
+          <option value="ajouter">Ajouter (nouveaux IDs — recommandé)</option>
+          <option value="remplacer">Remplacer les projets ayant le même ID</option>
+          <option value="ecraser">Écraser tout le contenu existant</option>
+        </select>
+        <div id="dialogImporterApercu"></div>
+        <span class="field-error" id="dialogImporterErreur"></span>
+      </div>
+      <footer class="dialog__footer">
+        <button type="button" class="btn btn--ghost" data-close>Annuler</button>
+        <button type="button" class="btn btn--primary" id="dialogImporterValider" disabled>Importer</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="js/calculs.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/projets.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
